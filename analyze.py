@@ -1,62 +1,15 @@
 #!/usr/bin/env python3
-
-"""
-analyze.py
-
-Analyze MLPerf monitoring data from trace.json.
-
-Only samples inside the exact MLPerf benchmark interval are used:
-
-    benchmark_start <= timestamp <= benchmark_end
-
-Calculates:
-
-- Benchmark duration
-- RAPL PSYS energy
-- RAPL package energy
-- RAPL core energy
-- RAPL uncore energy
-- Average / maximum CPU temperature
-- Average / maximum system temperature
-- Average / maximum CPU utilization
-- Average / maximum memory utilization
-- Average CPU frequency
-- Average / maximum RAPL package power
-- Average / maximum Tasmota wall power
-- Tasmota wall energy
-- Average voltage
-- Average current
-- Average power factor
-
-Outputs:
-
-1. Clean MLPerf measurement table
-2. benchmark_samples.csv
-3. benchmark_summary.json
-"""
-
 import json
 import csv
 import os
 import statistics
-
-
-# ============================================================
-# Configuration
-# =======--------======------========--------==================
 
 TRACE_FILE = "trace.json"
 
 BENCHMARK_SAMPLES_FILE = "benchmark_samples.csv"
 SUMMARY_FILE = "benchmark_summary.json"
 
-
-# ========--------========-------======--------=======
-# Helper functions
-# ============================================================
-
 def to_float(value):
-    """Convert a value to float, returning None if unavailable."""
 
     if value is None:
         return None
@@ -68,7 +21,6 @@ def to_float(value):
 
 
 def values(rows, key):
-    """Return all valid numeric values for a CSV-style key."""
 
     result = []
 
@@ -82,13 +34,6 @@ def values(rows, key):
 
 
 def nested_value(sample, *keys):
-    """
-    Safely retrieve a nested value.
-
-    Example:
-
-        nested_value(sample, "sensor", "temperature", "max_c")
-    """
 
     value = sample
 
@@ -106,7 +51,6 @@ def nested_value(sample, *keys):
 
 
 def statistics_for(samples, *keys):
-    """Return average and maximum for a nested measurement."""
 
     data = []
 
@@ -124,7 +68,6 @@ def statistics_for(samples, *keys):
 
 
 def first_value(samples, *keys):
-    """Get first valid value."""
 
     for sample in samples:
 
@@ -137,7 +80,6 @@ def first_value(samples, *keys):
 
 
 def last_value(samples, *keys):
-    """Get last valid value."""
 
     for sample in reversed(samples):
 
@@ -150,13 +92,6 @@ def last_value(samples, *keys):
 
 
 def energy_difference(samples, *keys):
-    """
-    Calculate energy consumed during benchmark.
-
-    Energy meters are cumulative, therefore:
-
-        energy = last - first
-    """
 
     first = first_value(samples, *keys)
     last = last_value(samples, *keys)
@@ -166,7 +101,6 @@ def energy_difference(samples, *keys):
 
     energy = last - first
 
-    # Protect against counter resets.
     if energy < 0:
         return None
 
@@ -174,14 +108,6 @@ def energy_difference(samples, *keys):
 
 
 def integrate_power(samples, power_keys):
-    """
-    Calculate energy from power measurements using trapezoidal integration.
-
-    This is important for Tasmota because the Tasmota power field is
-    instantaneous power rather than a cumulative energy counter.
-
-    Returns J.
-    """
 
     points = []
 
@@ -214,27 +140,18 @@ def integrate_power(samples, power_keys):
         if dt <= 0:
             continue
 
-        # Trapezoidal integration:
-        #------------------------
-        # E = average(P1,P2) * dt
-        #----------
         energy += ((p1 + p2) / 2.0) * dt
 
     return energy
 
 
 def fmt(value, decimals=3, unit=""):
-    """Format a number for the output table."""
 
     if value is None:
         return "N/A"
 
     return f"{value:.{decimals}f}{unit}"
 
-
-# ==================================
-# Load trace.json
-# ==============================================
 
 if not os.path.exists(TRACE_FILE):
 
@@ -259,10 +176,6 @@ if not samples:
 
     raise SystemExit(1)
 
-
-# ===============================
-# Benchmark timestamps
-# ==========================================
 
 benchmark_start = to_float(
     metadata.get("benchmark_start")
@@ -293,10 +206,6 @@ if benchmark_duration <= 0:
     raise SystemExit(1)
 
 
-# =============================================
-# Select ONLY benchmark samples
-# =====================================
-
 benchmark_samples = []
 
 for sample in samples:
@@ -317,8 +226,6 @@ for sample in samples:
         benchmark_samples.append(sample)
 
 
-# Fallback using state if timestamp filtering somehow fails.
-
 if not benchmark_samples:
 
     benchmark_samples = [
@@ -337,16 +244,10 @@ if not benchmark_samples:
     raise SystemExit(1)
 
 
-# Sort chronologically.
-
 benchmark_samples.sort(
     key=lambda x: to_float(x.get("timestamp")) or 0
 )
 
-
-# ===================================================
-# RAPL ENERGY
-# ==========================================
 
 psys_energy = energy_difference(
     benchmark_samples,
@@ -384,10 +285,6 @@ uncore_energy = energy_difference(
 )
 
 
-# ======----------========---------=================================
-# TEMPERATURE
-# ===================-----------===========================
-
 avg_temperature, max_temperature = statistics_for(
     benchmark_samples,
     "sensor",
@@ -404,20 +301,12 @@ avg_temperature_max_sensor, max_temperature_sensor = statistics_for(
 )
 
 
-# ======---------==========----------================
-# CPU UTILIZATION
-# ===============---------====================--------=================
-
 avg_cpu_utilization, max_cpu_utilization = statistics_for(
     benchmark_samples,
     "sensor",
     "cpu_percent"
 )
 
-
-# =============........============
-# MEMORY UTILIZATION
-# ==========.........==========================
 
 avg_memory_utilization, max_memory_utilization = statistics_for(
     benchmark_samples,
@@ -426,10 +315,6 @@ avg_memory_utilization, max_memory_utilization = statistics_for(
 )
 
 
-# ============..........===========================
-# CPU FREQUENCY
-# ======......======================================
-
 avg_cpu_frequency, max_cpu_frequency = statistics_for(
     benchmark_samples,
     "sensor",
@@ -437,10 +322,6 @@ avg_cpu_frequency, max_cpu_frequency = statistics_for(
     "average_mhz"
 )
 
-
-# ========..........=========================================
-# RAPL PACKAGE POWER
-# ======================.........============================
 
 avg_package_power, max_package_power = statistics_for(
     benchmark_samples,
@@ -451,10 +332,6 @@ avg_package_power, max_package_power = statistics_for(
 )
 
 
-# ========================-------===================
-# RAPL PSYS POWER
-# ==================---------=============================
-
 avg_psys_power, max_psys_power = statistics_for(
     benchmark_samples,
     "sensor",
@@ -463,10 +340,6 @@ avg_psys_power, max_psys_power = statistics_for(
     "psys"
 )
 
-
-# ===========--------=================================
-# TASMOTA WALL POWER
-# =========--------=========================================
 
 avg_tasmota_power, max_tasmota_power = statistics_for(
     benchmark_samples,
@@ -496,10 +369,6 @@ avg_tasmota_power_factor, max_tasmota_power_factor = statistics_for(
 )
 
 
-# ========---------===========================================
-# P11 Wall energy
-# ============================================================
-
 tasmota_energy_j = integrate_power(
     benchmark_samples,
     (
@@ -518,10 +387,6 @@ if tasmota_energy_j is not None:
     )
 
 
-# ============================================================
-# RAPL ENERGY IN Wh
-# ============================================================
-
 package_energy_wh = None
 
 if package_energy is not None:
@@ -539,10 +404,6 @@ if psys_energy is not None:
         psys_energy / 3600.0
     )
 
-
-# ============================================================
-# Create benchmark_samples.csv
-# ============================================================
 
 csv_fields = [
     "timestamp",
@@ -722,10 +583,6 @@ with open(
         writer.writerow(row)
 
 
-# ============================================================
-# Summary JSON
-# ============================================================
-
 summary = {
 
     "benchmark": {
@@ -853,13 +710,9 @@ with open(
     )
 
 
-# ============================================================
-# PRINT CLEAN MLPerf TABLE
-# ============================================================
-
 print()
-print("=" * 78)
-print("EdgeAI-Monitor  MEASUREMENT")
+print("-" * 78)
+print("EdgeAI-Monitor Measurements")
 print("-" * 78)
 
 print()
@@ -871,10 +724,6 @@ print(
 
 print("." * 78)
 
-
-# ------------------------------------------------------------
-# Benchmark
-# ------------------------------------------------------------
 
 print(
     f"{'Benchmark duration':<48}"
@@ -888,10 +737,6 @@ print(
 
 print("-" * 78)
 
-
-# ------------------------------------------------------------
-# RAPL
-# ------------------------------------------------------------
 
 print(
     f"{'RAPL PSYS energy':<48}"
@@ -931,10 +776,6 @@ print(
 print("-" * 78)
 
 
-# ------------------------------------------------------------
-# Temperature
-# ------------------------------------------------------------
-
 print(
     f"{'Average temperature':<48}"
     f"{fmt(avg_temperature, 2, ' °C'):>20}"
@@ -947,10 +788,6 @@ print(
 
 print("-" * 78)
 
-
-# ------------------------------------------------------------
-# CPU
-# ------------------------------------------------------------
 
 print(
     f"{'Average CPU utilization':<48}"
@@ -975,10 +812,6 @@ print(
 print("." * 78)
 
 
-# ------------------------------------------------------------
-# Memory
-# ------------------------------------------------------------
-
 print(
     f"{'Average memory utilization':<48}"
     f"{fmt(avg_memory_utilization, 2, ' %'):>20}"
@@ -991,10 +824,6 @@ print(
 
 print("." * 78)
 
-
-# ------------------------------------------------------------
-# P11 wall measurement
-# ------------------------------------------------------------
 
 print(
     f"{'Average Tasmota wall power':<48}"
