@@ -1,8 +1,8 @@
-# EdgeAI-Monitor
+# EdgeAI-Monitor Framework
 
-A Python-based monitoring and analysis framework for collecting **system telemetry during MLPerf benchmarks execution**.
+A Python-based monitoring and analysis framework for collecting **system telemetry during MLPerf Inference benchmarks execution**.
 
-The framework synchronizes hardware and external power measurements with the MLPerf LoadGen benchmark interval and produces:
+The framework synchronizes hardware and external power measurements with the MLPerf Inference LoadGen benchmark interval and produces:
 
 - Raw monitoring data in JSON
 - Flattened monitoring data in CSV
@@ -10,32 +10,32 @@ The framework synchronizes hardware and external power measurements with the MLP
 - Benchmark summary JSON
 - Benchmark performance/telemetry plots
 
-Mainly, the framework is designed for an **Intel and NVIDIA Linux host** running MLPerf through a Docker/container environment, with external wall-power measurements obtained from a **P11 power monitoring smart plug**.
+Mainly, the framework is intended for an **Intel and NVIDIA Linux device** running MLPerf Inference through a Docker environment, with wall-power measurements from a **P11 power monitoring smart plug**.
 
 ---
 
 # 1. Overview
 
-The purpose of this project is to measure the relationship between:
+The purpose of this study is to make correlation between:
 
-- MLPerf benchmark execution
-- CPU utilization
+- MLPerf Inference benchmark
+- CPU usage
 - CPU frequency
-- CPU temperature
 - Intel RAPL energy
 - Intel RAPL power
-- External AC wall power
+- Wall power
 - Voltage
 - Current
 - Power factor
 - Memory utilization
+- CPU temperature
 
-The most important feature is the synchronization between the MLPerf benchmark interval and the monitoring data.
+The most important feature is the synchronization between the MLPerf Inference benchmark interval and the monitoring data.
 
-The framework attempts to identify:
+The framework determins:
 
 ```text
-MLPerf benchmark START
+MLPerf Inference benchmark START
         |
         v
 +-----------------------+
@@ -44,7 +44,7 @@ MLPerf benchmark START
 +-----------------------+
         |
         v
-MLPerf benchmark END
+MLPerf Inference benchmark END
 ```
 
 ```text
