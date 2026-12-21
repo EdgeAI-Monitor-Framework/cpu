@@ -1,24 +1,8 @@
 #!/usr/bin/env python3
-"""
-plot_trace.py
-Plot MLPerf benchmark-only monitoring data.
-Input:
-benchmark_samples.csv
-output plots:
-1. wall_power.png
-2. package_power.png
-3. temperature.png
-4. cpu_utilization.png
-5. memory_utilization.png
-6. cpu_frequency.png
-"""
 import csv
 import math
 import matplotlib.pyplot as plt
 INPUT_FILE = "benchmark_samples.csv"
-# ===============================
-# Load benchmark samples
-# ==================
 #arrays
 time = []
 wall_power = []
@@ -39,10 +23,6 @@ with open(INPUT_FILE, "r") as f:
 
         time.append(timestamp)
 
- # ------------------------------------
-        # Tasmota wall power
-        # ----------------------------------------------------
-
         try:
             wall_power.append(
                 float(row["tasmota_power_w"])
@@ -50,28 +30,18 @@ with open(INPUT_FILE, "r") as f:
         except (ValueError, TypeError):
             wall_power.append(math.nan)
 
-        # # RAPL package power
-        # ----------------------------------------------------
-
         try:
             package_power.append(
                 float(row["package_power_w"])
             )
         except (ValueError, TypeError):
             package_power.append(math.nan)
-# -------------------........
-    # Temperature
-        # ------.........---------------------
         try:
             temperature.append(
                 float(row["temperature_max_c"])
             )
         except (ValueError, TypeError):
             temperature.append(math.nan)
-
-        # -----------.......--------------
- # CPU utilization
-    # ---------------.........-------
 
         try:
             cpu.append(
@@ -80,10 +50,6 @@ with open(INPUT_FILE, "r") as f:
         except (ValueError, TypeError):
             cpu.append(math.nan)
 
-        # ---------------............---------------------------
-      # Memory utilization
-        # ------------..............-------------------------
-
         try:
             memory.append(
                 float(row["memory_percent"])
@@ -91,19 +57,12 @@ with open(INPUT_FILE, "r") as f:
         except (ValueError, TypeError):
             memory.append(math.nan)
 
-        # ----------..........----------------
-        # CPU frequency
-        # -----------.........-----------------------
-
         try:
             frequency.append(
                 float(row["frequency_average_mhz"])
             )
         except (ValueError, TypeError):
             frequency.append(math.nan)
-# ===========================================
-# Convert time to benchmark-relative seconds
-# =============================
 if not time:
     print("ERROR: No benchmark samples found.")
 
@@ -117,10 +76,6 @@ relative_time = [
     for t in time
 ]
 
-
-# ======================================
-# Plot helper
-# =================================
 
 def make_plot(
     x,
@@ -156,37 +111,25 @@ def make_plot(
 
     plt.close()
 
-# ==========================================
-# 1. Tasmota wall power
-# ========================================
-
 make_plot(
     relative_time,
     wall_power,
     "Benchmark Time (s)",
     "Wall Power (W)",
     "P11 Wall Power",
-    "wall_power.png"
+    "P11_wall_power.png"
 )
 
-
-# ============================================================
-# 2. RAPL package power
-# ============================================================
 
 make_plot(
     relative_time,
     package_power,
     "Benchmark Time (s)",
     "Package Power (W)",
-    "RAPL Package Power",
-    "package_power.png"
+    "Intel RAPL Package Power",
+    "rapl_package_power_intel.png"
 )
 
-
-# ============================================================
-# 3. Temperature
-# ============================================================
 
 make_plot(
     relative_time,
@@ -194,13 +137,9 @@ make_plot(
     "Benchmark Time (s)",
     "Temperature (°C)",
     "CPU Temperature",
-    "temperature.png"
+    "cpu_temperature.png"
 )
 
-
-# =========...........=================
-# 4. CPU utilization
-# ===========.............===================
 
 make_plot(
     relative_time,
@@ -212,10 +151,6 @@ make_plot(
 )
 
 
-# ============================================================
-# 5. Memory utilization
-# ============================================================
-
 make_plot(
     relative_time,
     memory,
@@ -226,22 +161,14 @@ make_plot(
 )
 
 
-# ====..............=================
-# 6.CPU frequency
-# ==============...........===============
-
 make_plot(
     relative_time,
     frequency,
     "Benchmark Time (s)",
     "CPU Frequency (MHz)",
     "CPU Frequency",
-    "frequency.png"
+    "cpu_frequency.png"
 )
-
-# =============================
-# Finished
-# ================
 
 print()
 
@@ -261,13 +188,13 @@ print()
 
 print("Output:")
 
-print("  wall_power.png")
+print("  P11_wall_power.png")
 
-print("  package_power.png")
-print("  temperature.png")
+print("  intel_rapl_package_power.png")
+print("  cpu_temperature.png")
 print("  cpu_utilization.png")
 print("  memory_utilization.png")
-print("  frequency.png")
+print("  cpu_frequency.png")
 print()
 print(
     f"Benchmark samples plotted: "
