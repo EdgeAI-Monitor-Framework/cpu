@@ -12,17 +12,10 @@ class MLPerfLogWatcher:
         self.benchmark_start = None
         self.benchmark_end = None
         self.process_start_time = None
-# ======================================
-    # STOP
-    # ==================================================
 
     def stop(self):
 
         self.running = False
-
-    # ======================================================
-    # RUN
-    # ======================================================
 
     def run(self):
 
@@ -32,10 +25,6 @@ class MLPerfLogWatcher:
             f"[Watcher] Opening MLPerf log:\n"
             f"{self.log_path}"
         )
-
-        # --------------------------------------------------
-        # Wait for file
-        # --------------------------------------------------
 
         while (
             self.running
@@ -48,10 +37,6 @@ class MLPerfLogWatcher:
         if not self.running:
             return
 
-        # --------------------------------------------------
-        # Open MLPerf log
-        # --------------------------------------------------
-
         try:
 
             with open(
@@ -60,19 +45,11 @@ class MLPerfLogWatcher:
                 buffering=1
             ) as f:
 
-                # Start from beginning of file
                 f.seek(0)
 
                 while self.running:
 
                     line = f.readline()
-
-           # --------------------------------------------------
-               # MLPerf is still writing the file.
-                  #
-                   # NOT exiting here.
-                    # Wait for more data.
-                    # --------------------------------------------------
 
                     if not line:
 
@@ -82,19 +59,11 @@ class MLPerfLogWatcher:
 
                     line = line.strip()
 
-                    # ==================================================
-                    # Ignore non-MLLOG lines
-                    # ==================================================
-
                     if not line.startswith(
                         ":::MLLOG "
                     ):
 
                         continue
-
-                    # ==================================================
-                    # Parse MLLOG JSON
-                    # ==================================================
 
                     try:
 
@@ -124,10 +93,6 @@ class MLPerfLogWatcher:
                         "time_ms"
                     )
 
-                    # ==================================================
-                    #The beginning OF PERFORMANCE
-                    # ==================================================
-
                     if (
                         key == "generic_message"
                         and
@@ -139,16 +104,13 @@ class MLPerfLogWatcher:
                             self.benchmark_started = True
 
                             print(
-                                "\n[Watcher] =================================="
+                                "\n[Watcher] ----....-----......----......-----"
                             )
 
                             print(
-                                "[Watcher] Benchmark START detected"
+                                "[Watcher] Benchmark start detected"
                             )
 
-                            # --------------------------------------------------
-                            # LoadGen timestamp
-                            # --------------------------------------------------
 
                             if time_ms is not None:
 
@@ -170,10 +132,6 @@ class MLPerfLogWatcher:
                                     "No LoadGen time found."
                                 )
 
-                            # --------------------------------------------------
-                            # Host timestamp
-                            # --------------------------------------------------
-
                             if self.process_start_time is not None:
 
                                 self.benchmark_start = (
@@ -184,7 +142,6 @@ class MLPerfLogWatcher:
 
                             else:
 
-                                # Fallback
                                 self.benchmark_start = time.time()
 
                             print(
@@ -201,12 +158,8 @@ class MLPerfLogWatcher:
                             )
 
                             print(
-                                "[Watcher] =================================="
+                                "[Watcher] ....------.....------.....-----...."
                             )
-
-                    # ==================================================
-                    # END OF PERFORMANCE
-                    # ==================================================
 
                     if (
                         key == "generic_message"
@@ -233,9 +186,6 @@ class MLPerfLogWatcher:
                             print(
                                 "[Watcher] Benchmark FINISH detected"
                             )
-                            # --------------------------------------------------
-                            # LoadGen timestamp
-                            # --------------------------------------------------
                             if time_ms is not None:
                                 loadgen_time = (
                                     float(time_ms) / 1000.0
@@ -251,13 +201,9 @@ class MLPerfLogWatcher:
                                 loadgen_time = 0.0
 
                                 print(
-                                    "[Watcher] WARNING: "
+                                    "[Watcher] Warning: "
                                     "No LoadGen end time found."
                                 )
-
-                            # --------------------------------------------------
-                            # Host timestamp
-                            # --------------------------------------------------
 
                             if self.process_start_time is not None:
 
@@ -285,13 +231,8 @@ class MLPerfLogWatcher:
                             )
 
                             print(
-                                "[Watcher] =================================="
+                                "[Watcher] .....-----.....-----......-----....."
                             )
-
-                            # --------------------------------------------------
-                            # It is possible to stop watching once the benchmark
-                            # has actually ended.
-                            # --------------------------------------------------
 
                             self.running = False
 
@@ -300,7 +241,7 @@ class MLPerfLogWatcher:
         except Exception as e:
 
             print(
-                "\n[Watcher] ERROR while reading MLPerf log:"
+                "\n[Watcher] Error while reading MLPerf Inference log:"
             )
 
             print(
