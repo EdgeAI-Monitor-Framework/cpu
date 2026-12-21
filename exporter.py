@@ -1,14 +1,4 @@
 #!/usr/bin/env python3
-"""
-exporter.py
-Converts monitoring samples into:
-- CSV
-- JSON
-Adds:
-- relative timestamps
-- benchmark alignment
-- experiment metadata
-"""
 import csv
 import json
 import time
@@ -20,9 +10,6 @@ class Exporter:
     ):
         self.csv_file = csv_file
         self.json_file = json_file
-    # ===============================
-    # Timestamp alignment
-    # ===================
     def align_timestamps(
         self,
         samples,
@@ -67,10 +54,6 @@ class Exporter:
         return aligned
 
 
-
-    # =====================================================
-    # Flatten sample for CSV
-    # =====================================================
 
     def flatten(self, sample):
 
@@ -122,10 +105,6 @@ class Exporter:
             sample["state"],
 
 
-            # -----------------
-            # Tasmota
-            # -----------------
-
             tasmota.get(
                 "power_w"
             ),
@@ -143,10 +122,6 @@ class Exporter:
             ),
 
 
-            # -----------------
-            # RAPL energy
-            # -----------------
-
             energy.get(
                 "package"
             ),
@@ -164,9 +139,6 @@ class Exporter:
             ),
 
 
-            # -----------------
-            # RAPL power
-            # -----------------
 
             power.get(
                 "package"
@@ -184,10 +156,6 @@ class Exporter:
                 "psys"
             ),
 
-
-            # -----------------
-            # Temperature
-            # -----------------
 
             temp.get(
                 "max_c"
@@ -197,10 +165,6 @@ class Exporter:
                 "average_c"
             ),
 
-
-            # -----------------
-            # Frequency
-            # -----------------
 
             freq.get(
                 "average_mhz"
@@ -215,10 +179,6 @@ class Exporter:
             ),
 
 
-            # -----------------
-            # CPU
-            # -----------------
-
             sensor.get(
                 "cpu_percent"
             ),
@@ -228,9 +188,6 @@ class Exporter:
             )
 
         ]
-# =====================================================
-    # Save CSV
-    # =====================================================
 
     def save_csv(
         self,
@@ -314,10 +271,6 @@ class Exporter:
 
 
 
- # =====================================================
-    # Save JSON
-    # =====================================================
-
     def save_json(
         self,
         samples,
@@ -352,11 +305,6 @@ class Exporter:
                 indent=4
             )
 
-
-
-    # =====================================================
-    # Public API
-    # =====================================================
 
     def save(
         self,
@@ -417,5 +365,5 @@ class Exporter:
 
 
         print(
-            "Export completed"
+            "Export finished"
         )
