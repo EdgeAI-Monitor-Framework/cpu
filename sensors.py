@@ -1,53 +1,25 @@
 #!/usr/bin/env python3
-"""
-sensors.py
-Hardware monitoring backend.
-Supports:
-- Intel RAPL
-- CPU temperatures
-- CPU frequency
-- CPU utilization
-- Memory utilization
-The module is CPU vendor dependent.
-For NVIDIA Orin, this file can later be replaced
-with INA3221 / tegrastats monitoring.
-"""
 import os
 import glob
 import time
 import psutil
 class SensorManager:
     def __init__(self):
-        # --------------------
-        # RAPL
-        # -----------------------------
         self.rapl_paths = self.detect_rapl()
         self.previous_energy = {}
         self.previous_time = None
 
-
-        # -----------------------------
-        # Temperature
-        # -----------------------------
 
         self.temperature_paths = (
             self.detect_temperatures()
         )
 
 
-        # -----------------------------
-        # CPU frequency
-        # -----------------------------
-
         self.frequency_paths = (
             self.detect_frequency()
         )
 
 
-
-    # =====================================================
-    # RAPL detection
-    # =====================================================
 
     def detect_rapl(self):
 
@@ -72,16 +44,12 @@ class SensorManager:
                 rapl["psys"] = path
 
 
-        # subdomains
-
         for path in glob.glob(
             base + "/intel-rapl:0:* /energy_uj"
         ):
 
             pass
 
-
-        # Explicit search for subdomains
 
         for path in glob.glob(
             base + "/intel-rapl:0:*"
@@ -102,15 +70,9 @@ class SensorManager:
 
 
 
-    # =====================================================
-    # Temperature detection
-    # =====================================================
-
     def detect_temperatures(self):
 
         paths = []
-
-        # Linux thermal zones
 
         paths.extend(
             glob.glob(
@@ -118,8 +80,6 @@ class SensorManager:
             )
         )
 
-
-        # hwmon fallback
 
         paths.extend(
             glob.glob(
@@ -132,10 +92,6 @@ class SensorManager:
 
 
 
-    # =====================================================
-    # CPU frequency detection
-    # =====================================================
-
     def detect_frequency(self):
 
         return sorted(
@@ -146,10 +102,6 @@ class SensorManager:
         )
 
 
-
-    # =====================================================
-    # Safe integer reader
-    # =====================================================
 
     def read_int(self, path):
 
@@ -165,10 +117,6 @@ class SensorManager:
             return None
 
 
-
-    # =====================================================
-    # RAPL reading
-    # =====================================================
 
     def read_rapl(self):
 
@@ -188,17 +136,11 @@ class SensorManager:
                 continue
 
 
-            # micro Joule -> Joule
-
             joules = value / 1e6
 
             energy[name] = joules
 
 
-
-            # -----------------------------
-            # Power calculation
-            # -----------------------------
 
             if (
                 self.previous_time is not None
@@ -213,8 +155,6 @@ class SensorManager:
                     self.previous_energy[name]
                 )
 
-
-                # RAPL overflow protection
 
                 if delta < 0:
 
@@ -247,10 +187,6 @@ class SensorManager:
 
 
 
-    # =====================================================
-    # Temperatures
-    # =====================================================
-
     def read_temperature(self):
 
         values = []
@@ -264,8 +200,6 @@ class SensorManager:
             if value is None:
                 continue
 
-
-            # Most Linux sensors use millidegree Celsius
 
             if value > 1000:
 
@@ -298,10 +232,6 @@ class SensorManager:
 
 
 
-    # =====================================================
-    # Frequency
-    # =====================================================
-
     def read_frequency(self):
 
         values = []
@@ -313,8 +243,6 @@ class SensorManager:
 
 
             if value:
-
-                # kHz -> MHz
 
                 values.append(
                     value / 1000
@@ -348,10 +276,6 @@ class SensorManager:
         }
 
 
-
-    # =====================================================
-    # Complete sensor read
-    # =====================================================
 
     def read_all(self):
 
