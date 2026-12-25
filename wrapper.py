@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-"""
-wrapper.py
-EdgeAI-Monitor wrapper utlising pexpect.
-Flow:
-1. Measure idle period
-2.Begin monitoring
-3. Launch MLPerf Docker interactive shell
-4. Wait for Docker prompt
-5. Run MLPerf performance-only command INSIDE Docker
-6. Wait for the NEW valid_results MLPerf log
-7. Begin MLPerf log watcher
-8. Detect benchmark start/end
-9. Wait for MLPerf command to end
-10.Exit Docker
-11.Measure cooldown
-12. Export CSV + JSON
-"""
-
 import argparse
 import threading
 import pexpect
@@ -29,14 +11,10 @@ from monitor import Monitor
 from exporter import Exporter
 
 
-# ==========...........======================
-# ARGUMENTS
-# =========================............==============
-
 def parse_args():
 
     parser = argparse.ArgumentParser(
-        description="MLPerf Monitoring Wrapper"
+        description="EdgeAI-Monitor Wrapper"
     )
 
     parser.add_argument(
@@ -76,15 +54,11 @@ def parse_args():
         "--cmd",
         nargs=argparse.REMAINDER,
         required=True,
-        help="MLPerf Docker launch command"
+        help="MLPerf Inference Docker launch command"
     )
 
     return parser.parse_args()
 
-
-# ===================...........=============
-# FIND MLPerf LOGS
-# =====...........==================
 
 def get_mlperf_logs():
 
@@ -114,12 +88,6 @@ def get_log_mtime(log_path):
 
 def snapshot_mlperf_logs():
 
-    """
-    Take a snapshot of all existing valid performance logs.
-We use this to distinguish the NEW performance run
-    from older MLPerf logs.
-    """
-
     logs = get_mlperf_logs()
 
     snapshot = {}
@@ -142,16 +110,8 @@ def find_new_mlperf_log(
     timeout=180
 ):
 
-    """
-    Wait for a NEW or newly modified MLPerf performance log.
-    The performance-only command can take some time before
-    creating/updating mlperf_log_detail.txt.
- So we do NOT simply use "mtime > search_start" because the Docker
-preparation and file creation timing can make that unreliable.
-    """
-
     print(
-        "\n[Wrapper] Searching for NEW MLPerf "
+        "\n[Wrapper] Searching for new MLPerf Inference "
         "performance log..."
     )
 
@@ -175,17 +135,9 @@ preparation and file creation timing can make that unreliable.
 
             old_mtime = old_snapshot.get(log)
 
-            # --------------...........---------------
-            # Entirely new log
-            # -------------...........--------------------
-
             if old_mtime is None:
 
                 candidates.append(log)
-
-            # -------------.........----------------------
-            # Existing log that was modified
-            # ----------..........-------------------------
 
             elif current_mtime > old_mtime:
 
@@ -199,26 +151,22 @@ preparation and file creation timing can make that unreliable.
             )
 
             print(
-                "\n[Wrapper] NEW MLPerf performance log found:"
+                "\n[Wrapper] New MLPerf Inference performance log found:"
             )
 
             print(newest)
 
             return newest
 
-  # -------............---------------------
-        # Timeou
-  # ---------.............-------------------
-
         if time.time() - start > timeout:
 
             print(
-                "\nERROR: Timeout while waiting for "
-                "new MLPerf performance log."
+                "\nError: Timeout while waiting for "
+                "new MLPerf Inference performance log."
             )
 
             print(
-                "\nExisting MLPerf logs:"
+                "\nExisting MLPerf Inference logs:"
             )
 
             for log in sorted(
@@ -235,23 +183,10 @@ preparation and file creation timing can make that unreliable.
         time.sleep(0.5)
 
 
-# ==.............===...===.....==.....===
-# DOCKER PROMPT
-# ===.....====.....=====............=====.....======
-
 def wait_for_docker_prompt(child):
 
-    """
-    Wait for the interactive Docker shell prompt.
-
-    Example:
-
-        ubuntu@e3efb7d373e6:~$
-
-    """
-
     print(
-        "\n[Wrapper] Waiting for Docker interactive shell..."
+        "\n[Wrapper] Waiting for MLPerf Inference Docker interactive shell..."
     )
 
     try:
@@ -270,7 +205,7 @@ def wait_for_docker_prompt(child):
     except pexpect.TIMEOUT:
 
         print(
-            "\nERROR: Docker shell prompt was not detected."
+            "\nError: Docker shell prompt was not detected."
         )
 
         return False
@@ -278,28 +213,17 @@ def wait_for_docker_prompt(child):
     except pexpect.EOF:
 
         print(
-            "\nERROR: Docker process terminated "
+            "\nError: Docker process terminated "
             "before shell prompt appeared."
         )
 
         return False
 
 
-# =========............==============....=======
-# WAIT FOR Docker COMMAND to end
-# ===============.............===========....=============
-
 def wait_for_shell_prompt(child):
 
-    """
-    Wait until the performance-only command returns to
-    the Docker shell.
-    We do not use child.isalive() to determine benchmark
-    completion because the Docker shell itself stays alive.
-    """
-
     print(
-        "\n[Wrapper] Waiting for MLPerf command "
+        "\n[Wrapper] Waiting for MLPerf Inference command "
         "to return to Docker shell..."
     )
 
@@ -320,7 +244,7 @@ def wait_for_shell_prompt(child):
     except pexpect.EOF:
 
         print(
-            "\nERROR: Docker shell exited unexpectedly."
+            "\nError: Docker shell exited unexpectedly."
         )
 
         return False
@@ -328,15 +252,11 @@ def wait_for_shell_prompt(child):
     except pexpect.TIMEOUT:
 
         print(
-            "\nERROR: Timeout waiting for Docker shell."
+            "\nError: Timeout waiting for Docker shell."
         )
 
         return False
 
-
-# =======-----------...........-----------=========
-# EXIT DOCKER
-# ========------------..........---------=======
 
 def exit_docker(child):
 
@@ -360,7 +280,7 @@ def exit_docker(child):
     except pexpect.TIMEOUT:
 
         print(
-            "\nWARNING: Docker did not exit normally."
+            "\nWarning: Docker did not exit normally."
         )
 
         child.close(
@@ -372,17 +292,13 @@ def exit_docker(child):
         pass
 
 
-# ===========-------........---------..........------===================
-# MAIN
-# ===========------------..........---------..........--------==============
-
 def main():
 
     args = parse_args()
 # for presentaion purpose
-    print("-" * 80)
+    print("." * 80)
     print("EdgeAI-Monitor Framework")
-    print("-" * 80)
+    print("." * 80)
 
     print(
         "\nDocker launch command:"
@@ -392,10 +308,6 @@ def main():
         " ".join(args.cmd) # list
     )
 
-    # ======.......--------.......================
-    # MONITOR
-    # ======......-------........-------......====================
-
     monitor = Monitor(
         interval=args.interval # monitoring object and no start of monitoring 
     )
@@ -404,10 +316,6 @@ def main():
         target=monitor.run,
         daemon=True
     )
-
-    # ========----------...........----------=============
-    # IDLE
-    # ===============---------..........-----------===============
 
     print(
         "\nIdle measurement..."
@@ -423,13 +331,9 @@ def main():
         args.idle
     )
 
-    # ============...........----------...........=================
-    # SNAPSHOT EXISTING MLPerf LOGS
-    # ===============.......-------........-------.....-....================
-
     print(
         "\n[Wrapper] Taking snapshot of existing "
-        "MLPerf performance logs..."
+        "MLPerf Inference performance logs..."
     )
 
     old_log_snapshot = snapshot_mlperf_logs()
@@ -439,12 +343,8 @@ def main():
         f"{len(old_log_snapshot)}"
     )
 
-    # =====================........--------........--------...........================
-    # LAUNCH DOCKER
-    # ========---------............------....------
-
     print(
-        "\nLaunching MLPerf Docker container..."
+        "\nLaunching MLPerf Inference Docker container..."
     )
 
     monitor.set_state(
@@ -474,7 +374,7 @@ def main():
     except Exception as e:
 
         print(
-            "\nERROR: Could not start Docker:"
+            "\nError: Could not start Docker:"
         )
 
         print(e)
@@ -484,12 +384,7 @@ def main():
 
         sys.exit(1)
 
-    # Show Docker output on terminal
     child.logfile = sys.stdout
-
-    # =========..........-------.........======
-    # WAIT FOR DOCKER SHELL
-    # ============.....------.........-------=====
 
     if not wait_for_docker_prompt(
         child
@@ -504,40 +399,36 @@ def main():
 
         sys.exit(1)
 
-    # =======.....------.........-------============
-    # PERFORMANCE-ONLY COMMAND
-    # ========-........,,---------
-
     performance_cmd = (
         "mlcr "
         "run-mlperf,inference,_full,_r5.1-dev,"
         "_performance-only "
         "--model=resnet50 "
         "--implementation=reference "
-        "--framework=onnxruntime "
+        "--framework=tensorflow "
         "--category=edge "
         "--scenario=Offline "
         "--execution_mode=valid "
         "--device=cpu "
         "--quiet "
-        "--threads=6"
+        "--threads=22"
     )
 
     print(
         "\n"
-        + "-" * 43
+        + "." * 43
     )
 
     print(
-        "Starting MLPerf performance-only benchmark"
+        "Starting MLPerf Inference performance-only benchmark"
     )
 
     print(
-        "INSIDE Docker container"
+        "Inside Docker container"
     )
 
     print(
-        "-" * 43
+        "." * 43
     )
 
     print(
@@ -548,23 +439,14 @@ def main():
         performance_cmd
     )
 
-    # =======........---------..........==============
-    # Begin COMMAND INSIDE DOCKER
-    # =========.......====-----=======.......===========
-
-    # Send command to Docker shell
     child.sendline(
         performance_cmd
     )
 
     print(
-        "\n[Wrapper] Performance command sent "
+        "\n[Wrapper] Performance-only command sent "
         "to Docker."
     )
-
-    # =======.........---------.........-------......============
-    # FIND NEW PERFORMANCE LOG
-    # ========------.......-------.........--------.......=======
 
     log_path = find_new_mlperf_log(
         old_log_snapshot,
@@ -574,12 +456,12 @@ def main():
     if log_path is None:
 
         print(
-            "\nERROR: Could not find the new MLPerf "
+            "\nError: Could not find the new MLPerf Inference"
             "performance log."
         )
 
         print(
-            "\nThe MLPerf process may still be running."
+            "\nThe MLPerf Inference process may still be running."
         )
 
         print(
@@ -600,26 +482,14 @@ def main():
 
         sys.exit(1)
 
-    # =========.........==.......-------.......==============
-    # Begin WATCHER
-    # ========...........======......------.........==
-
     print(
-        "\n[Wrapper] Starting MLPerf log watcher..."
+        "\n[Wrapper] Starting MLPerf Inference log watcher..."
     )
 
     watcher = MLPerfLogWatcher(
         monitor,
         log_path
     )
-
-    # -------..........-----------
-
-    # pexpect has already started the MLPerf command.
-    #
-    # We therefore use the time immediately before the
-    # performance command was sent as the process reference.
-    # --------------..........--------------
 
     watcher.process_start_time = time.time()
 
@@ -631,15 +501,11 @@ def main():
     watcher_thread.start()
 
     print(
-        "\n[Wrapper] MLPerf log watcher started."
+        "\n[Wrapper] MLPerf Inference log watcher started."
     )
 
-    # ========.........==.....------.........=========........=======
-    # WAIT FOR BENCHMARK START
-    # ======.............==......--------...........============
-
     print(
-        "\n[Wrapper] Waiting for MLPerf LoadGen "
+        "\n[Wrapper] Waiting for MLPerf Inference LoadGen "
         "benchmark start..."
     )
 
@@ -647,37 +513,23 @@ def main():
 
     while not watcher.benchmark_started:
 
-        # ------------.........-------........----------
-        # Timeout protection
-        # --------------...............-------.......----------
-
         if time.time() - start_wait > 300:
 
             print(
-                "\nERROR: Timeout waiting for "
-                "MLPerf benchmark start."
+                "\nError: Timeout waiting for "
+                "MLPerf Inference benchmark start."
             )
 
             break
-
-        # ----------..............-----------......----------
-        # NOT utilising child.isalive() here.
-        #
-        # Docker shell stays alive while mlcr is running.
-        # ----------.........---------------.........-----------
 
         time.sleep(
             0.2
         )
 
-    # ========.......-----........--------......==========
-    # BENCHMARK Began
- # ==========-------........--------..........--------..........==============
-
     if watcher.benchmark_started:
 
         print(
-            "\n[Wrapper] MLPerf benchmark is running."
+            "\n[Wrapper] MLPerf Inference benchmark is running."
         )
 
         print(
@@ -685,12 +537,8 @@ def main():
             f"{watcher.benchmark_start}"
         )
 
-    # ===========.....-------.........----------.........========
-    # WAIT FOR BENCHMARK end
-    # ==========.........-------.........----------........============
-
     print(
-        "\n[Wrapper] Waiting for MLPerf LoadGen "
+        "\n[Wrapper] Waiting for MLPerf Inference LoadGen "
         "benchmark to finish..."
     )
 
@@ -701,8 +549,8 @@ def main():
         if time.time() - finish_wait > 1800:
 
             print(
-                "\nERROR: Timeout waiting for "
-                "MLPerf benchmark completion."
+                "\nError: Timeout waiting for "
+                "MLPerf Inference benchmark completion."
             )
 
             break
@@ -711,14 +559,10 @@ def main():
             0.2
         )
 
-    # ===========.....-----......-------......========
-    # BENCHMARK ended
-    # =======........--------.........=========
-
     if watcher.benchmark_finished:
 
         print(
-            "\n[Wrapper] MLPerf benchmark finished."
+            "\n[Wrapper] MLPerf Inference benchmark finished."
         )
 
         print(
@@ -740,21 +584,15 @@ def main():
     else:
 
         print(
-            "\nWARNING: MLPerf benchmark completion "
+            "\nWarning: MLPerf Inference benchmark completion "
             "was not detected."
         )
 
-    # ================......------........-------........======================
-    # WAIT FOR PERFORMANCE COMMAND TO RETURN
-    # ====================......------..........-------........===================
 
     wait_for_shell_prompt(
         child
     )
 
-    # ========------........-------.......=================
-    # STOP WATCHER
-    # ========================....-----.......------........==================
 
     watcher.stop()
 
@@ -762,9 +600,6 @@ def main():
         timeout=3
     )
 
-    # ===============.....------.........-------......===================
-    # SAVE TIMESTAMPS
-    # ==============.......------........-------.......=========================
 
     benchmark_start = (
         watcher.benchmark_start
@@ -774,17 +609,10 @@ def main():
         watcher.benchmark_end
     )
 
-    # ===============........-------.........--------.......============
-    # EXIT DOCKER
-    # ====================.......-------........-------=================
-
     exit_docker(
         child
     )
 
-    # ======================.......---------...........================
-    # COOLDOWN
-    # ==================
 
     monitor.set_state(
         "cooldown"
@@ -798,17 +626,9 @@ def main():
         args.cooldown
     )
 
-    # =============......-------........==============
-    # STOP MONITOR
-    # ====.....--------........---------===============
-
     monitor.stop()
 
     monitor_thread.join()
-
-    # ======........---------.........----------.........================
-    # CHECK TIMESTAMPS
-    # ===========..........----------...........-----------..........===
 
     print(
         "\n"
@@ -850,10 +670,6 @@ def main():
 
         sys.exit(1)
 
-    # =======-------============----------==============
-    # EXPORT
-    # ====---------============---------==========
-
     exporter = Exporter(
         csv_file=args.csv,
         json_file=args.json
@@ -864,10 +680,6 @@ def main():
         benchmark_start,
         benchmark_end
     )
-
-    # =====--------.........---------.......========================
-    # FINAL OUTPUT
-    # =======.......------........==============....-------....=============
 
     print()
 
@@ -907,10 +719,6 @@ def main():
         f"{benchmark_end - benchmark_start:.6f} s"
     )
 
-
-# ===========.........===-------.......------==============
-# ENTRY POINT
-# =========.....------........-.-........------....------===============
 
 if __name__ == "__main__":
     main()
