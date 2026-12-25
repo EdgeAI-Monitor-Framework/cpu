@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-"""
-tasmota.py
-Tasmota power monitor interface.
-Collects:
-- AC power (W)
-- Voltage (V)
-- Current (A)
-- Apparent power (VA)
-- Reactive power (VAR)
-- Power factor
-- Tasmota timestamp
-Also estimates clock offset between:
-- NUC host clock
-- Tasmota clock
-Used by monitor.py
-"""
 import time
 import requests
 from datetime import datetime
@@ -22,7 +6,7 @@ class TasmotaMonitor:
     def __init__(
         self,
         ip="192.168.101.219",
-        timeout=2
+        timeout=8
     ):
 
         self.ip = ip
@@ -30,17 +14,10 @@ class TasmotaMonitor:
         self.timeout = timeout
 
 
-        # NUC - Tasmota clock offset
-
         self.clock_offset = None
 
 
-        # Last successful sample
-
         self.last_sample = None
-    # ==================================
-    # Query Tasmota
-    # =======================
     def query(self):
         url = (
             f"http://{self.ip}"
@@ -64,17 +41,12 @@ class TasmotaMonitor:
 
             return None
 
-        # Estimate request midpoint
-
         host_mid = (
             host_before +
             host_after
         ) / 2
 
         return data, host_mid
-    # ======================================
-    # Parse Tasmota response
-    # ========================
     def parse(self, raw, host_time):
         try:
             status = raw["StatusSNS"]
@@ -95,10 +67,6 @@ class TasmotaMonitor:
             )
         )
 
-
-        # -------------------------
-        # Clock synchronization
-        # -------------------------
 
         if tasmota_time:
 
@@ -127,10 +95,6 @@ class TasmotaMonitor:
                 pass
 
 
-
-        # -------------------------
-        # Return normalized data
-        # -------------------------
 
         return {
 
@@ -183,9 +147,6 @@ class TasmotaMonitor:
                 )
 
         }
-    # ================================
-    # Public API
-    # ================
     def read(self):
 
         result = self.query()
